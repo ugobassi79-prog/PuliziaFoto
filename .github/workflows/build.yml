@@ -1,0 +1,41 @@
+name: Crea app (IPA)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Scarica il progetto
+        uses: actions/checkout@v4
+
+      - name: Installa XcodeGen
+        run: brew install xcodegen
+
+      - name: Genera il progetto Xcode
+        run: xcodegen generate
+
+      - name: Compila (senza firma)
+        run: |
+          xcodebuild -project PuliziaFoto.xcodeproj \
+            -target PuliziaFoto \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Crea il file IPA
+        run: |
+          APP=$(find . -path "*Release-iphoneos/PuliziaFoto.app" -type d | head -n 1)
+          echo "App trovata: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry PuliziaFoto.ipa Payload
+
+      - name: Carica il file IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PuliziaFoto-ipa
+          path: PuliziaFoto.ipa
